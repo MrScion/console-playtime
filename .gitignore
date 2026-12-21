@@ -1,0 +1,11 @@
+.venv/
+build/
+dist/
+__pycache__/
+*.spec
+
+# Optional files provided by each user: never committed
+complementos/
+claves.json
+titulos.json
+games.csv

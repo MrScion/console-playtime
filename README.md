@@ -1,0 +1,85 @@
+# Console Playtime (Tiempo de consolas)
+
+*[Leer en español](README.es.md)*
+
+> **Beta.** Still being tested, with no published release yet. Results may be wrong: check the reliability shown next to each time.
+
+A Windows app that looks for savegames of classic consoles in the folders you choose and lists every game with its play time, times played, last played date, ID, memory card or profile, and how reliable the figure is. The result can be exported to Excel.
+
+It is meant for consoles whose play time can't be queried through an API, so it doesn't look for Xbox One/Series, PS4/PS5 or Switch saves. It is **read-only**: it never modifies a savegame and never connects to the internet. The interface is in Spanish.
+
+## Usage
+
+There is no download yet: [build it](#development) or run it from source. Add one or more folders (drag and drop works) and press **Buscar partidas**. Select a game to see all its saves below. Right-click to open the folder, change the title or exclude saves that aren't yours.
+
+A game's time is that of its longest save or record; times are never added up. The **Perfiles** button picks whose saves count: Xbox 360 profiles, PSN accounts on PS3 and Wii U users.
+
+## What it recognises
+
+| Console | Files | What you get |
+|---|---|---|
+| PS1 | `.mcr .mcd .mc .gme .vmp .psv` (128 KB), DuckStation record | Saves; time in some games |
+| PS2 | `.ps2` cards, PCSX2 folders, `.psu`, `.psv`, `history`, PCSX2 record | Boots and last played date of every disc; time in some games |
+| PS3 | Folders with `PARAM.SFO`, RPCS3 record | Time, if the game writes it in the save's text or in a known field |
+| PSP | Folders with `PARAM.SFO`, `ppsspp.ini` | Time, if the game writes it |
+| Xbox 360 | Save packages and profiles (STFS), `FFFE07D1.gpd` | Last played date of the profile's games; time in some |
+| GameCube | `.gci`, `.gcs`, `.raw`/`.gcp` cards, Dolphin record | Date; time in some games |
+| Wii | `title\00010000\…`, Dolphin record | Date, and the emulator's time |
+| Wii U | `00050000…` folders, `PlayStats.dat` | With `PlayStats.dat`, time and boots of everything |
+| Nintendo 3DS | JKSM/Checkpoint backups, Citra/Azahar, `pld.dat` | With `pld.dat`, time and boots of everything |
+| Nintendo DS | `.sav` in a `DS`/`NDS` folder, `.dsv` | Date |
+| Dreamcast | 128 KB VMU images | Date |
+| Others | RetroArch `.lrtl` logs | Time and last played date |
+
+`pld.dat`, VMU images, `.gme`, `.gcs` and full GameCube cards were written from their documentation and haven't been tested with a real file.
+
+### Reliability
+
+- **Confirmado** (confirmed): written by the game or the emulator, or a documented field.
+- **Muy probable / Probable** (very likely / likely): the counter fits, but it wasn't checked inside the game.
+- **Dudoso** (doubtful): it could be something else.
+
+## Optional files
+
+The app works without them. They are **not included or distributed here**; if you have them, put them in `%APPDATA%\TiempoConsolas\complementos` and restart the app.
+
+| File | Purpose |
+|---|---|
+| `games.csv` | PS1 and PS2 titles by ID. It is `public/games.csv` from [ps2-play-history](https://github.com/ambermemorydoll/ps2-play-history). Without it, games are named with the save's own text or their ID |
+| `titulos.json` | Titles for other consoles: `{"gc": {"ID": "Title"}, "wii": {}, "wiiu": {}, "n3ds": {}, "sfo": {}, "ps": {}}` |
+| `claves.json` | Keys and tables for saves stored encrypted or scrambled. This repository contains no keys and can't provide them |
+
+Without `claves.json` there is no time for Super Smash Bros. Melee, Soulcalibur II (GameCube), Tekken 2 and 3, nor for the encrypted saves of the PS3 games read from an internal field. Already decrypted PS3 copies are read without keys. The names of its fields are in `ps3.py`, `formatos.py` and `juegos.py`.
+
+## Development
+
+Python 3.13 on Windows. `tiempo_consolas\escaner.py` searches, `formatos.py` reads each format, `ps3.py` handles PS3 saves, `complementos.py` loads the optional files and `juegos.py` says where each game keeps its time (new games go there).
+
+    python -m venv .venv
+    .venv\Scripts\python -m pip install -r requirements.txt pyinstaller
+    .venv\Scripts\python app.py
+    .venv\Scripts\python -X utf8 -m unittest discover tests
+    powershell -File build.ps1
+
+The last command creates `dist\TiempoConsolas.exe`. The tests use made-up data and keys: no real savegames are needed or included. Settings and the last result are kept in `%APPDATA%\TiempoConsolas`.
+
+## Credits
+
+This project relies on what these ones found out or documented. None of their files are included here.
+
+- [ps2-play-history](https://github.com/ambermemorydoll/ps2-play-history) (GPL-3.0): the PS2 `history` file, and the PS1/PS2 title list that can be added.
+- [Apollo Save Tool](https://github.com/bucanero/apollo-ps3) and [apollo-patches](https://github.com/bucanero/apollo-patches), by bucanero (GPL-3.0): structure of PS3 saves, and time fields of Resident Evil 4, Code: Veronica X, ICO and Silent Hill.
+- [game-tools-collection](https://github.com/RyudoSynbios/game-tools-collection), by RyudoSynbios (MIT): time fields of Soulcalibur II, Resident Evil 0, Sonic Adventure 2: Battle, Tekken 2 and Tekken 3.
+- [OkamiHD-Reverse-Engineering](https://github.com/Shintensu/OkamiHD-Reverse-Engineering) (MIT): unit of Okami's time.
+- [3DS-ActivityLog](https://github.com/HarshNarayanJha/3DS-ActivityLog) (BSD-3-Clause): `pld.dat` format.
+- [LM2_SaveEditor](https://github.com/TollyH/LM2_SaveEditor): Luigi's Mansion 2 time field.
+- [melee-gci-compiler](https://github.com/dansalvato/melee-gci-compiler) (MPL-2.0) and the [Melee decompilation](https://github.com/doldecomp/melee): how Super Smash Bros. Melee saves are encoded and what their counters mean.
+- [OpenGOAL](https://github.com/open-goal/jak-project) (ISC): Jak and Daxter save tags.
+
+Built with [PySide6](https://doc.qt.io/qtforpython-6/) (LGPL-3.0), [openpyxl](https://openpyxl.readthedocs.io/) (MIT) and [PyInstaller](https://pyinstaller.org/).
+
+Not affiliated with Sony, Microsoft, Nintendo, Sega or any game publisher.
+
+## License
+
+[MIT](LICENSE)
