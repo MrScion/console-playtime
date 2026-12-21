@@ -1,6 +1,6 @@
 """Lectores de los formatos de partida. Todo es de solo lectura: reciben bytes y devuelven datos."""
 import datetime as dt, hashlib, re, struct, unicodedata
-from .complementos import CLAVES
+from .complementos import clave
 E2000 = dt.datetime(2000, 1, 1)
 def cad(b, cod='latin1'): return b.split(b'\0')[0].decode(cod, 'replace')
 def sjis(b): return ' '.join(unicodedata.normalize('NFKC', b.split(b'\0')[0].decode('shift_jis', 'replace')).split())
@@ -186,8 +186,8 @@ def abrir_raw_gc(d):
             o.append(d[b*0x2000:b*0x2000+0x2000]); b, = struct.unpack_from('>H', bat, 0xA + (b - 5) * 2)
         yield b''.join(o)
 def bloque_melee(d, b=0x2040):
-    """Decodifica un bloque de 8 KB de una partida de Melee (posición dentro del .gci) con las tablas de claves.json."""
-    m = CLAVES['melee']; _K = m['xor']; _TAB = [bytes(sum((x >> s & 1) << b for b, s in enumerate(p)) for x in range(256)) for p in m['permutaciones']]
+    """Decodifica un bloque de 8 KB de una partida de Melee (posición dentro del .gci) con las tablas de keys\\melee.json."""
+    m = clave('melee'); _K = m['xor']; _TAB = [bytes(sum((x >> s & 1) << b for b, s in enumerate(p)) for x in range(256)) for p in m['permutaciones']]
     o = bytearray(d[b:b+0x2000]); p = o[15]
     for i in range(16, len(o)): c = o[i]; o[i] = _TAB[p % len(_TAB)][c] ^ _K[p % len(_K)] ^ p; p = c
     return bytes(o)

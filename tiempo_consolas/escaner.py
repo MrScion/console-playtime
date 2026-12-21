@@ -3,7 +3,7 @@ import configparser, datetime as dt, hashlib, json, os, re, struct, sys, threadi
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from . import formatos as F, juegos as G
-from .complementos import titulos
+from .complementos import FaltaClave, titulos
 from .modelo import Partida, limpiar, normal
 
 SALTAR = {'$recycle.bin', 'system volume information', '@eadir', '.@__thumb', '@recycle', '@recently-snapshot', '.git',
@@ -146,6 +146,7 @@ class Escaner:
     def _tiempo(p, tabla, gid, dato):
         """Aplica el lector propio del juego, si lo hay. Un dato imprevisto deja la partida sin tiempo."""
         try: r = tabla[gid](dato) if gid in tabla else None
+        except FaltaClave as x: p.anotar(str(x)); r = None
         except (KeyError, StopIteration, struct.error, IndexError, ValueError): r = None
         if r and 0 < r[0] < 36e6:
             p.con_tiempo(*r[:3])
@@ -230,7 +231,9 @@ class Escaner:
             elif m: p.perfil, p.persona = f'PS3|{m[2]}', loc or f'Usuario {int(m[2])} de PS3'
         r = c != 'PS1' and G.tiempo_texto('\n'.join(x for x in tx if x), nom)
         if r: p.con_tiempo(*r, 'Escrito por el juego en la partida')
-        elif ps3 and (r := G.tiempo_ps3(ruta, nom[:9])): p.con_tiempo(*r)
+        elif ps3:
+            try: p.con_tiempo(*(G.tiempo_ps3(ruta, nom[:9]) or (0, '', '')))
+            except FaltaClave as x: p.anotar(str(x))
         return [p]
     def _reg(self, c, i, tab, sop, seg, u, met):
         return Partida(c, i, T[tab].get(i, ''), 'Registro del emulador', ultima=u, origen='Emulador', soporte=sop, registro=True).con_tiempo(seg, G.C, met)

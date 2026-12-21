@@ -1,11 +1,11 @@
 """Lee trozos de partidas de PS3 cifradas por la consola (PARAM.PFD), sin red ni bibliotecas externas.
 
 El cifrado es por bloques independientes de 16 bytes, así que solo se descifran los que hacen falta.
-Las claves no van en el programa: salen de claves.json (ver complementos.py). Sin ellas solo se leen copias ya descifradas.
+Las claves no van en el programa: salen de keys\\ps3.json (ver complementos.py). Sin ellas solo se leen copias ya descifradas.
 Estructura conocida gracias a Apollo Save Tool, de bucanero: https://github.com/bucanero/apollo-ps3
 """
 import os, struct
-from .complementos import CLAVES
+from .complementos import clave
 
 # --- AES-128, lo justo para bloques sueltos --------------------------------------------------------
 def _tablas():
@@ -62,14 +62,14 @@ def claves_pfd(d):
         if len(e) == 272 and (n := e[8:73].split(b'\0')[0]): r[n.decode('latin1').upper()] = e[80:144]
     return r
 def _clave(sfid):
-    fijos, it = {int(k): v for k, v in CLAVES['ps3']['relleno'].items()}, iter(sfid)
+    fijos, it = {int(k): v for k, v in clave('ps3')['relleno'].items()}, iter(sfid)
     return bytes(fijos[i] if i in fijos else next(it) for i in range(16))
 
 class Fichero:
     """Fichero de una partida: leer(posición, n) devuelve los bytes ya descifrados (o tal cual, si claro=True)."""
     def __init__(self, ruta, clave_pfd=None, sfid=None):
         self.ruta, self.tam = ruta, os.path.getsize(ruta); self.aes = None
-        if clave_pfd and sfid: self.aes = AES(_xor(AES(bytes.fromhex(CLAVES['ps3']['sistema'])).descifrar(clave_pfd[:16]), _clave(sfid)))
+        if clave_pfd and sfid: self.aes = AES(_xor(AES(bytes.fromhex(clave('ps3')['sistema'])).descifrar(clave_pfd[:16]), _clave(sfid)))
     def leer(self, o, n):
         a = o//16*16; b = min(-(-(o + n)//16)*16, -(-self.tam//16)*16)
         with open(self.ruta, 'rb') as f: f.seek(a); d = f.read(max(b - a, 0))

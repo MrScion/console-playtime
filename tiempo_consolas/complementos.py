@@ -1,26 +1,33 @@
-"""Ficheros opcionales que aporta el usuario; la aplicación no los incluye y funciona sin ellos.
+"""Ficheros opcionales que pone el usuario junto a la aplicación. No se incluyen, y sin ellos todo lo demás funciona.
 
-Van en %APPDATA%\\TiempoConsolas\\complementos (o en la carpeta de la variable TIEMPO_CONSOLAS_COMPLEMENTOS):
-  games.csv     títulos de PS1 y PS2 por ID («SLES-12345;Título»)
-  titulos.json  títulos de otras consolas: {"gc": {ID: título}, "wii": …, "wiiu": …, "n3ds": …, "sfo": …, "ps": …}
-  claves.json   claves y tablas para las partidas que el juego o la consola guardan cifradas (ver README)
+  keys\\ps3.json, melee.json, soulcalibur2.json, tekken.json   claves de partidas cifradas (formato en keys\\README.txt)
+  titles\\games.csv, titles.json                               títulos por ID (formato en titles\\README.txt)
 """
-import csv, json, os, re
-CARPETA = os.environ.get('TIEMPO_CONSOLAS_COMPLEMENTOS') or os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'TiempoConsolas', 'complementos')
+import csv, json, os, re, sys
+BASE = os.environ.get('TIEMPO_CONSOLAS_CARPETA') or os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__)))
+CAMPOS = {'ps3': {'sistema', 'relleno', 'juegos'}, 'melee': {'permutaciones', 'xor'}, 'soulcalibur2': {'clave'}, 'tekken': {'multiplicador', 'suma'}}
 TABLAS = ('gc', 'wii', 'wiiu', 'n3ds', 'sfo', 'ps')
 
-def _json(n):
+class FaltaClave(KeyError):
+    """El tiempo está cifrado y no hay fichero de claves para leerlo."""
+    def __str__(self): return f'Tiempo cifrado: falta {self.args[0]}'
+
+def _json(*r):
     try:
-        with open(os.path.join(CARPETA, n), encoding='utf8') as f: x = json.load(f)
+        with open(os.path.join(BASE, *r), encoding='utf-8-sig') as f: x = json.load(f)
         return x if isinstance(x, dict) else {}
     except (OSError, ValueError): return {}
+CLAVES = {n: x for n, c in CAMPOS.items() if c <= (x := _json('keys', n + '.json')).keys()}
+def clave(n):
+    if n not in CLAVES: raise FaltaClave(f'keys\\{n}.json')
+    return CLAVES[n]
+
 def titulos():
-    j = _json('titulos.json'); t = {k: dict(j.get(k) or {}) for k in TABLAS}; ps = {}
+    j = _json('titles', 'titles.json'); t = {k: dict(j.get(k) or {}) for k in TABLAS}; ps = {}
     try:
-        with open(os.path.join(CARPETA, 'games.csv'), encoding='cp1252', errors='replace') as f:
+        with open(os.path.join(BASE, 'titles', 'games.csv'), encoding='cp1252', errors='replace') as f:
             for r in csv.reader(f, delimiter=';'):
                 if len(r) > 1: ps.setdefault(r[0], re.sub(r'\s*\((?:EDC|Disc \d.*?)\)|\s*\[.*?\]', '', r[1]).strip())
     except (OSError, csv.Error): pass
     t['ps'] = {**ps, **t['ps']}
     return t
-CLAVES = _json('claves.json')

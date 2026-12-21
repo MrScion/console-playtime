@@ -1,14 +1,14 @@
 """Pruebas con datos fabricados: no necesitan partidas reales. python -X utf8 -m unittest discover tests"""
 import datetime as dt, os, struct, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ['TIEMPO_CONSOLAS_COMPLEMENTOS'] = os.path.join(tempfile.gettempdir(), 'tiempo_consolas_sin_complementos')      # nada del equipo donde se ejecuta
-from tiempo_consolas import formatos as F, juegos as G, ps3 as P3
+os.environ['TIEMPO_CONSOLAS_CARPETA'] = os.path.join(tempfile.gettempdir(), 'tiempo_consolas_sin_nada')      # nada del equipo donde se ejecuta
+from tiempo_consolas import complementos as K, formatos as F, juegos as G, ps3 as P3
 from tiempo_consolas.escaner import Escaner, es_ps1
 from tiempo_consolas.exportar import exportar
 from tiempo_consolas.modelo import Partida, agrupar
 
 # Claves inventadas: solo sirven para las partidas fabricadas aquí
-CLAVES = {'ps3': {'sistema': 'aa'*16, 'relleno': {'1': 1, '2': 2, '5': 3, '8': 4}, 'juegos': {'BLES00409': 'bb'*16}}, 'soulcalibur2': 0x1357, 'tekken': [3, 7],
+CLAVES = {'ps3': {'sistema': 'aa'*16, 'relleno': {'1': 1, '2': 2, '5': 3, '8': 4}, 'juegos': {'BLES00409': 'bb'*16}}, 'soulcalibur2': {'clave': 0x1357}, 'tekken': {'multiplicador': 3, 'suma': 7},
           'melee': {'permutaciones': [[0, 1, 2, 3, 4, 5, 6, 7], [7, 6, 5, 4, 3, 2, 1, 0]], 'xor': [1, 2, 3]}}
 
 def sfo(**k):
@@ -48,11 +48,11 @@ class Formatos(unittest.TestCase):
         self.assertTrue(all(map(es_ps1, ('SLES-01863', 'SCES-01420', 'SLUS-00152', 'SCUS-94900', 'SLPS-01222')))); self.assertFalse(any(map(es_ps1, ('SLES-50247', 'SCES-50971', 'SCUS-97199', 'SLUS-20062', 'SLPS-25527'))))
 
 class LectoresCifrados(unittest.TestCase):
-    def setUp(self): F.CLAVES.update(CLAVES)
-    def tearDown(self): F.CLAVES.clear()
+    def setUp(self): K.CLAVES.update(CLAVES)
+    def tearDown(self): K.CLAVES.clear()
     def test_sin_claves(self):
-        F.CLAVES.clear(); e = Escaner([])
-        for i, d in (('GAL', b'GALP01'.ljust(0x6040, b'\1')), ('GRS', b'GRSP'.ljust(0x7000, b'\1'))): self.assertIsNone(e._tiempo(Partida('GameCube', i), G.GC, i, d).tiempo)
+        K.CLAVES.clear(); e = Escaner([])
+        for i, d in (('GAL', b'GALP01'.ljust(0x6040, b'\1')), ('GRS', b'GRSP'.ljust(0x7000, b'\1'))): p = e._tiempo(Partida('GameCube', i), G.GC, i, d); self.assertEqual((p.tiempo, p.nota[:28]), (None, 'Tiempo cifrado: falta keys\\m' if i == 'GAL' else 'Tiempo cifrado: falta keys\\s'))
         self.assertIsNone(e._tiempo(Partida('PS1', 'SCES-00255'), G.PS1, 'SCES-00255', bytes(8192)).tiempo)
     def test_melee(self):
         o = bytearray(0x2000); o[15] = 9; struct.pack_into('>II', o, 0x208, 4, 7200); m = CLAVES['melee']; p = 9
@@ -77,6 +77,8 @@ class LectoresCifrados(unittest.TestCase):
                 for n, b in (('SYS-DATA', datos), ('PARAM.SFO', sfo(CATEGORY='SD', SAVEDATA_DIRECTORY='BLES00409-SAVE-1', TITLE='J', SUB_TITLE='Zona', DETAIL=''))) + ((('PARAM.PFD', pfd),) if con_pfd else ()):
                     with open(os.path.join(d, n), 'wb') as f: f.write(b)
                 e = Escaner([t]); self.assertEqual(([p.tiempo for p in e.buscar()], e.errores), ([7321], []))
+                if datos is cifrado:
+                    K.CLAVES.clear(); p, = Escaner([t]).buscar(); K.CLAVES.update(CLAVES); self.assertIsNone(p.tiempo); self.assertIn('BLES00409 en keys', p.nota)
     def test_vmp_silent_hill(self):
         c = bytearray(0x20000); c[:2] = b'MC'; c[128] = 0x51; struct.pack_into('<I', c, 132, 8192); c[138:158] = b'BESLES-01514SILENT00'; c[8192:8194] = b'SC'
         struct.pack_into('<I', c, 8192 + 0x380 + 0x280 + 0x250, 3600*4096)
@@ -86,7 +88,7 @@ class LectoresCifrados(unittest.TestCase):
                 with open(os.path.join(d, n), 'wb') as f: f.write(b)
             js = agrupar(Escaner([t]).buscar()); self.assertEqual([(j.consola, j.tiempo) for j in js], [('PS1', 3600)])
     def test_soulcalibur2(self):
-        b = bytearray(0x2000); b[0x1738:0x173F] = b'\x27\x07\x41' + struct.pack('>I', 5000); b[0x1FF6:0x1FF8] = b'\x34\x12'; x = ((0x1234 >> 3) | (0x1234 & 7) << 13) ^ CLAVES['soulcalibur2']
+        b = bytearray(0x2000); b[0x1738:0x173F] = b'\x27\x07\x41' + struct.pack('>I', 5000); b[0x1FF6:0x1FF8] = b'\x34\x12'; x = ((0x1234 >> 3) | (0x1234 & 7) << 13) ^ CLAVES['soulcalibur2']['clave']
         for i in range(0x1FF6): b[i] ^= x & 255; x = ((x >> 1 | (x & 1) << 15)*5 + 1) & 0xFFFF
         self.assertEqual(G.GC['GRS'](b'GRSP'.ljust(0x4040, b'\0') + bytes(b))[0], 5000); self.assertIsNone(G.GC['GRS'](b'GRSP' + bytes(0x7000)))
 

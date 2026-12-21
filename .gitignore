@@ -4,8 +4,8 @@ dist/
 __pycache__/
 *.spec
 
-# Optional files provided by each user: never committed
-complementos/
-claves.json
-titulos.json
-games.csv
+# Each user adds their own files here: never committed
+keys/*
+!keys/README.txt
+titles/*
+!titles/README.txt

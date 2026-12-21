@@ -43,21 +43,26 @@ El botón **Perfiles** elige de quién son las partidas que se cuentan. Se disti
 - **Muy probable / Probable**: el contador encaja, pero no se ha comprobado dentro del juego.
 - **Dudoso**: puede ser otro dato.
 
-## Ficheros opcionales
+## Claves y títulos (opcional)
 
-La aplicación funciona sin ellos. **No se incluyen ni se distribuyen aquí**; si los tienes, ponlos en `%APPDATA%\TiempoConsolas\complementos` y reinicia la aplicación.
+Junto al programa hay dos carpetas vacías, `keys` y `titles`. La aplicación funciona sin rellenarlas. Si tienes los ficheros, ponlos ahí **con estos nombres exactos** y reinicia la aplicación:
 
-| Fichero | Para qué sirve |
+| Fichero | Para qué hace falta |
 |---|---|
-| `games.csv` | Títulos de PS1 y PS2 por ID. Es `public/games.csv` de [ps2-play-history](https://github.com/ambermemorydoll/ps2-play-history). Sin él, los juegos salen con el texto de la partida o su ID |
-| `titulos.json` | Títulos de otras consolas: `{"gc": {"ID": "Título"}, "wii": {}, "wiiu": {}, "n3ds": {}, "sfo": {}, "ps": {}}` |
-| `claves.json` | Claves y tablas para partidas cifradas u ofuscadas. Este repositorio no contiene claves ni puede proporcionarlas |
+| `keys\ps3.json` | Partidas cifradas de PS3: Tomb Raider: Underworld, God of War, Resident Evil 4, Okami HD, Resident Evil Code: Veronica X, Awesomenauts, ICO y Shadow of the Colossus |
+| `keys\melee.json` | Super Smash Bros. Melee (GameCube) |
+| `keys\soulcalibur2.json` | Soulcalibur II (GameCube, Europa) |
+| `keys\tekken.json` | Tekken 2 y Tekken 3 (PS1, Europa) |
+| `titles\games.csv` | Títulos de PS1 y PS2 por ID. Es `public/games.csv` de [ps2-play-history](https://github.com/ambermemorydoll/ps2-play-history) |
+| `titles\titles.json` | Títulos de las demás consolas |
 
-Sin `claves.json` no hay tiempo de Super Smash Bros. Melee, Soulcalibur II (GameCube), Tekken 2 y 3, ni de las partidas cifradas de los juegos de PS3 que se leen de un campo interno. Las copias de PS3 ya descifradas se leen sin claves. Los nombres de sus campos están en `ps3.py`, `formatos.py` y `juegos.py`.
+**No se incluye ninguna clave, y este proyecto no puede proporcionarlas.** El formato de cada fichero está en [`keys/README.txt`](keys/README.txt) y [`titles/README.txt`](titles/README.txt). Cuando una partida necesita una clave que no tienes, sus observaciones dicen qué fichero falta. Las copias de PS3 ya descifradas se leen sin claves. Sin los ficheros de títulos, los juegos salen con el texto de la partida o su ID.
+
+Si la ejecutas desde el código, usa las carpetas `keys` y `titles` del repositorio: git ignora todo lo que pongas en ellas, salvo su README.
 
 ## Desarrollo
 
-Python 3.13 en Windows. `tiempo_consolas\escaner.py` busca, `formatos.py` lee cada formato, `ps3.py` trata las partidas de PS3, `complementos.py` carga los ficheros opcionales y `juegos.py` dice dónde guarda cada juego su tiempo (ahí se añaden los nuevos).
+Python 3.13 en Windows. `tiempo_consolas\escaner.py` busca, `formatos.py` lee cada formato, `ps3.py` trata las partidas de PS3, `complementos.py` carga las carpetas `keys` y `titles` y `juegos.py` dice dónde guarda cada juego su tiempo (ahí se añaden los nuevos).
 
     python -m venv .venv
     .venv\Scripts\python -m pip install -r requirements.txt pyinstaller
@@ -65,7 +70,7 @@ Python 3.13 en Windows. `tiempo_consolas\escaner.py` busca, `formatos.py` lee ca
     .venv\Scripts\python -X utf8 -m unittest discover tests
     powershell -File build.ps1
 
-La última orden crea `dist\TiempoConsolas.exe`. Las pruebas usan datos y claves inventados: no hacen falta partidas reales ni se incluye ninguna. Los ajustes y el último resultado se guardan en `%APPDATA%\TiempoConsolas`.
+La última orden crea `dist\TiempoConsolas.exe` y `dist\TiempoConsolas.zip`, con las dos carpetas vacías y listo para compartir. Las pruebas usan datos y claves inventados: no hacen falta partidas reales ni se incluye ninguna. Los ajustes y el último resultado se guardan en `%APPDATA%\TiempoConsolas`.
 
 ## Créditos y licencia
 

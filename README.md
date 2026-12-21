@@ -39,21 +39,26 @@ A game's time is that of its longest save or record; times are never added up. T
 - **Muy probable / Probable** (very likely / likely): the counter fits, but it wasn't checked inside the game.
 - **Dudoso** (doubtful): it could be something else.
 
-## Optional files
+## Keys and titles (optional)
 
-The app works without them. They are **not included or distributed here**; if you have them, put them in `%APPDATA%\TiempoConsolas\complementos` and restart the app.
+Next to the program there are two empty folders, `keys` and `titles`. The app works without filling them in. If you have the files, put them there **with these exact names** and restart the app:
 
-| File | Purpose |
+| File | Needed for |
 |---|---|
-| `games.csv` | PS1 and PS2 titles by ID. It is `public/games.csv` from [ps2-play-history](https://github.com/ambermemorydoll/ps2-play-history). Without it, games are named with the save's own text or their ID |
-| `titulos.json` | Titles for other consoles: `{"gc": {"ID": "Title"}, "wii": {}, "wiiu": {}, "n3ds": {}, "sfo": {}, "ps": {}}` |
-| `claves.json` | Keys and tables for saves stored encrypted or scrambled. This repository contains no keys and can't provide them |
+| `keys\ps3.json` | Encrypted PS3 saves: Tomb Raider: Underworld, God of War, Resident Evil 4, Okami HD, Resident Evil Code: Veronica X, Awesomenauts, ICO and Shadow of the Colossus |
+| `keys\melee.json` | Super Smash Bros. Melee (GameCube) |
+| `keys\soulcalibur2.json` | Soulcalibur II (GameCube, Europe) |
+| `keys\tekken.json` | Tekken 2 and Tekken 3 (PS1, Europe) |
+| `titles\games.csv` | PS1 and PS2 titles by ID. It is `public/games.csv` from [ps2-play-history](https://github.com/ambermemorydoll/ps2-play-history) |
+| `titles\titles.json` | Titles for the other consoles |
 
-Without `claves.json` there is no time for Super Smash Bros. Melee, Soulcalibur II (GameCube), Tekken 2 and 3, nor for the encrypted saves of the PS3 games read from an internal field. Already decrypted PS3 copies are read without keys. The names of its fields are in `ps3.py`, `formatos.py` and `juegos.py`.
+**No keys are included, and this project can't provide them.** The format of each file is explained in [`keys/README.txt`](keys/README.txt) and [`titles/README.txt`](titles/README.txt). When a save needs a key you don't have, its notes say which file is missing. Already decrypted PS3 copies are read without keys. Without the title files, games are named with the save's own text or their ID.
+
+When running from source, use the `keys` and `titles` folders of the repository: git ignores everything in them except their README.
 
 ## Development
 
-Python 3.13 on Windows. `tiempo_consolas\escaner.py` searches, `formatos.py` reads each format, `ps3.py` handles PS3 saves, `complementos.py` loads the optional files and `juegos.py` says where each game keeps its time (new games go there).
+Python 3.13 on Windows. `tiempo_consolas\escaner.py` searches, `formatos.py` reads each format, `ps3.py` handles PS3 saves, `complementos.py` loads the `keys` and `titles` folders and `juegos.py` says where each game keeps its time (new games go there).
 
     python -m venv .venv
     .venv\Scripts\python -m pip install -r requirements.txt pyinstaller
@@ -61,7 +66,7 @@ Python 3.13 on Windows. `tiempo_consolas\escaner.py` searches, `formatos.py` rea
     .venv\Scripts\python -X utf8 -m unittest discover tests
     powershell -File build.ps1
 
-The last command creates `dist\TiempoConsolas.exe`. The tests use made-up data and keys: no real savegames are needed or included. Settings and the last result are kept in `%APPDATA%\TiempoConsolas`.
+The last command creates `dist\TiempoConsolas.exe`, and `dist\TiempoConsolas.zip` with the two folders empty, ready to share. The tests use made-up data and keys: no real savegames are needed or included. Settings and the last result are kept in `%APPDATA%\TiempoConsolas`.
 
 ## Credits
 

@@ -3,7 +3,7 @@
 Para añadir uno: una función (datos → (segundos, fiabilidad, método)) y su línea en la tabla de la consola.
 """
 import os, re, struct, zlib
-from .complementos import CLAVES
+from .complementos import CLAVES, FaltaClave, clave
 from .formatos import bloque_melee
 from .ps3 import Fichero, claves_pfd
 C, M, P, D = 'Confirmado', 'Muy probable', 'Probable', 'Dudoso'
@@ -41,7 +41,7 @@ def _silent_hill(b):
     return max(v, default=0), C, 'Coma fija 20.12 en cada ranura (+0x250)'
 def _tekken(o):
     def f(b):
-        m, n = CLAVES['tekken']; c = b[0x200:0x400]; x = bytes((c[i] - (c[i-1]*m + n if i else 0)) & 255 for i in range(len(c)))
+        t = clave('tekken'); m, n = t['multiplicador'], t['suma']; c = b[0x200:0x400]; x = bytes((c[i] - (c[i-1]*m + n if i else 0)) & 255 for i in range(len(c)))
         return u32(x, o)/50, M, 'Fotogramas a 50 Hz en el bloque ofuscado de 0x200'
     return f
 PS1 = {
@@ -84,7 +84,7 @@ def _melee(d):
 def _sc2(d):
     """Soulcalibur II europeo: bloque ofuscado con una clave de 16 bits; el tiempo va tras la tabla de personajes."""
     if d[3:4] != b'P': return None
-    k0 = CLAVES['soulcalibur2']; b = bytearray(d[0x4040:0x6040]); k = b[0x1FF6] | b[0x1FF7] << 8; x = ((k >> 3) | (k & 7) << 13) ^ k0
+    k0 = clave('soulcalibur2')['clave']; b = bytearray(d[0x4040:0x6040]); k = b[0x1FF6] | b[0x1FF7] << 8; x = ((k >> 3) | (k & 7) << 13) ^ k0
     for i in range(0x1FF6): b[i] ^= x & 255; x = ((x >> 1 | (x & 1) << 15)*5 + 1) & 0xFFFF
     return (b32(b, 0x173B), C, 'Segundos en el bloque ofuscado (0x173B)') if b[0x1738:0x173B] == b'\x27\x07\x41' else None
 def _cvx(d): return max(b32(d, o)/60 for o in range(0x2864, min(len(d) - 4, 0x2864 + 0x838*10), 0x838)), P, 'Contador de cada ranura (0x2864), suponiendo 60 por segundo'
@@ -162,7 +162,7 @@ PS3 = {i: x for ids, *x in (
 def tiempo_ps3(ruta, gid):
     """Tiempo guardado dentro de una partida de PS3: prueba a descifrarla y, si no cuadra, la lee como copia ya descifrada."""
     if gid not in PS3: return None
-    nom, fn = PS3[gid]; sfid = (CLAVES.get('ps3') or {}).get('juegos', {}).get(gid, ''); fs = {x.upper(): os.path.join(ruta, x) for x in os.listdir(ruta)}
+    nom, fn = PS3[gid]; sfid = CLAVES.get('ps3', {}).get('juegos', {}).get(gid, ''); fs = {x.upper(): os.path.join(ruta, x) for x in os.listdir(ruta)}
     if nom not in fs: return None
     pfd = b''
     if 'PARAM.PFD' in fs:
@@ -171,4 +171,5 @@ def tiempo_ps3(ruta, gid):
         try: r = fn(Fichero(fs[nom], k, bytes.fromhex(sfid)))
         except (struct.error, ValueError, KeyError): r = None
         if r and 0 < r[0] < 3.6e6: return r
+    if not sfid and nom in claves_pfd(pfd): raise FaltaClave(f'la clave de {gid} en keys\\ps3.json')
     return None
