@@ -1,32 +1,32 @@
-# Console Playtime (Tiempo de consolas)
-
-*[Leer en español](README.es.md)*
-
-> **Beta.** Still being tested, with no published release yet. Results may be wrong: check the reliability shown next to each time.
+# Console Playtime
 
 A Windows app that looks for savegames of classic consoles in the folders you choose and lists every game with its play time, times played, last played date, ID, memory card or profile, and how reliable the figure is. The result can be exported to Excel.
 
-It is meant for consoles whose play time can't be queried through an API, so it doesn't look for Xbox One/Series, PS4/PS5 or Switch saves. It is **read-only**: it never modifies a savegame and never connects to the internet. The interface is in Spanish.
+It is meant for consoles whose play time can't be queried through an API, so it doesn't look for Xbox One/Series, PS4/PS5 or Switch saves. It is **read-only**: it never modifies a savegame and never connects to the internet.
+
+![Main window, with made-up data](docs/screenshot.png)
 
 ## Usage
 
-There is no download yet: [build it](#development) or run it from source. Add one or more folders (drag and drop works) and press **Buscar partidas**. Select a game to see all its saves below. Right-click to open the folder, change the title or exclude saves that aren't yours.
+Download `ConsolePlaytime.zip` from the [latest release](https://github.com/MrScion/console-playtime/releases/latest), extract it anywhere and open `ConsolePlaytime.exe`; there is nothing to install. The program isn't signed, so Windows may show a warning the first time.
 
-A game's time is that of its longest save or record; times are never added up. The **Perfiles** button picks whose saves count: Xbox 360 profiles, PSN accounts on PS3 and Wii U users.
+Add one or more folders (drag and drop works) and press **Scan for saves**. Select a game to see all its saves below. Right-click to open the folder, change the title or exclude saves that aren't yours. `F5` scans, `Ctrl+F` filters and `Ctrl+E` exports.
+
+A game's time is that of its longest save or record; times are never added up. The **Profiles** button picks whose saves count: Xbox 360 profiles, PSN accounts on PS3 and Wii U users.
 
 ## What it recognises
 
 | Console | Files | What you get |
 |---|---|---|
 | PS1 | `.mcr .mcd .mc .gme .vmp .psv` (128 KB), DuckStation record | Saves; time in some games |
-| PS2 | `.ps2` cards, PCSX2 folders, `.psu`, `.psv`, `history`, PCSX2 record | Boots and last played date of every disc; time in some games |
+| PS2 | `.ps2` cards, PCSX2 folders, `.psu`, `.psv`, `history`, PCSX2 record | Launches and last played date of every disc; time in some games |
 | PS3 | Folders with `PARAM.SFO`, RPCS3 record | Time, if the game writes it in the save's text or in a known field |
 | PSP | Folders with `PARAM.SFO`, `ppsspp.ini` | Time, if the game writes it |
 | Xbox 360 | Save packages and profiles (STFS), `FFFE07D1.gpd` | Last played date of the profile's games; time in some |
 | GameCube | `.gci`, `.gcs`, `.raw`/`.gcp` cards, Dolphin record | Date; time in some games |
 | Wii | `title\00010000\…`, Dolphin record | Date, and the emulator's time |
-| Wii U | `00050000…` folders, `PlayStats.dat` | With `PlayStats.dat`, time and boots of everything |
-| Nintendo 3DS | JKSM/Checkpoint backups, Citra/Azahar, `pld.dat` | With `pld.dat`, time and boots of everything |
+| Wii U | `00050000…` folders, `PlayStats.dat` | With `PlayStats.dat`, time and launches of everything |
+| Nintendo 3DS | JKSM/Checkpoint backups, Citra/Azahar, `pld.dat` | With `pld.dat`, time and launches of everything |
 | Nintendo DS | `.sav` in a `DS`/`NDS` folder, `.dsv` | Date |
 | Dreamcast | 128 KB VMU images | Date |
 | Others | RetroArch `.lrtl` logs | Time and last played date |
@@ -35,9 +35,9 @@ A game's time is that of its longest save or record; times are never added up. T
 
 ### Reliability
 
-- **Confirmado** (confirmed): written by the game or the emulator, or a documented field.
-- **Muy probable / Probable** (very likely / likely): the counter fits, but it wasn't checked inside the game.
-- **Dudoso** (doubtful): it could be something else.
+- **Confirmed**: written by the game or the emulator, or a documented field.
+- **Very likely / Likely**: the counter fits, but it wasn't checked inside the game.
+- **Doubtful**: it could be something else.
 
 ## Keys and titles (optional)
 
@@ -58,7 +58,7 @@ When running from source, use the `keys` and `titles` folders of the repository:
 
 ## Development
 
-Python 3.13 on Windows. `tiempo_consolas\escaner.py` searches, `formatos.py` reads each format, `ps3.py` handles PS3 saves, `complementos.py` loads the `keys` and `titles` folders and `juegos.py` says where each game keeps its time (new games go there).
+Python 3.13 on Windows. In `console_playtime`, `scanner.py` searches, `formats.py` reads each format, `ps3.py` handles PS3 saves, `userfiles.py` loads the `keys` and `titles` folders and `games.py` says where each game keeps its time (new games go there).
 
     python -m venv .venv
     .venv\Scripts\python -m pip install -r requirements.txt pyinstaller
@@ -66,7 +66,7 @@ Python 3.13 on Windows. `tiempo_consolas\escaner.py` searches, `formatos.py` rea
     .venv\Scripts\python -X utf8 -m unittest discover tests
     powershell -File build.ps1
 
-The last command creates `dist\TiempoConsolas.exe`, and `dist\TiempoConsolas.zip` with the two folders empty, ready to share. The tests use made-up data and keys: no real savegames are needed or included. Settings and the last result are kept in `%APPDATA%\TiempoConsolas`.
+The last command creates `dist\ConsolePlaytime.exe`, and `dist\ConsolePlaytime.zip` with the two folders empty, ready to share. The tests use made-up data and keys: no real savegames are needed or included. Settings and the last result are kept in `%APPDATA%\ConsolePlaytime`.
 
 ## Credits
 
