@@ -261,7 +261,7 @@ class Scanner:
         if h['kind'] != '00000001' or h['id'] in APPS360: return []
         sep = lambda x: re.sub(r'(?<=[^\d:.\s])(?=\d+:\d\d:\d\d)', ' ', x)      # "LEVEL12:34:56"
         ts = [(x, G.text_time(sep(x), h['id'])) for x in h['names']]; nm, r = next((z for z in ts if z[1]), ts[0] if ts else ('', None))
-        q = Save('Xbox 360', h['id'], h['heading'], nm, source='Xbox 360 save', fingerprint=sha(d), profile='Xbox 360|' + h['profile'])
+        q = Save('Xbox 360', h['id'], h['title'], nm, source='Xbox 360 save', fingerprint=sha(d), profile='Xbox 360|' + h['profile'])
         if h['id'] in G.X360 and size < 5e7: self._game_time(q, G.X360, h['id'], F.open_stfs(self._b(p)))
         if r and not q.seconds: q.with_time(*r, 'Written by the game in the save\'s title')
         return [q]
@@ -320,9 +320,30 @@ class Scanner:
             for p, t, _ in fs:
                 if (k := rx.search(p)) and t > 0x20: b = self._b(p); r.append(Save(**base, name=f'Profile {k[1]}', fingerprint=sha(b)).with_time(*fn(b)))
         return r or [Save(**base, fingerprint=self._tree_hash(path, fs))]
+    def _jksm_titles(self, p):
+        """Names JKSM saved on the same SD card, a few folders above its backup of the activity log."""
+        r = {}
+        for _ in range(5):
+            p = os.path.dirname(p)
+            for n in ('titles', 'nand'):
+                f = os.path.join(p, n)
+                if os.path.isfile(f) and os.path.getsize(f) < 0x100000: r.update(F.jksm_titles(self._b(f)))
+            if r: break
+        return r
     def pld(self, p):
-        return [Save('Nintendo 3DS', i[-7:-2], T['n3ds'].get(i[-7:-2], ''), 'Activity log', launches=a or None, last_played=u, record=True, source='3DS record')
-                .with_time(s, G.C, 'Console activity log') for i, s, a, u in F.pld(self._b(p)) if i.startswith('00040000')]
+        nm = self._jksm_titles(p); r = []
+        for i, s, a, u, after in F.pld(self._b(p)):
+            k = i[-7:-2]; con, note = 'Nintendo 3DS', ''; ttl = T['n3ds'].get(k) or nm.get(i, '')
+            if i.startswith('00040002'): full = ttl or nm.get('00040000' + i[8:14] + '00'); k, ttl = k + '-demo', f'{full or k} (demo)'
+            elif i.startswith('00040010') and k in G.BUILTIN3DS: ttl = G.BUILTIN3DS[k]
+            elif i[:8] in ('00048000', '00048004'):                    # DS cartridges and DSiWare: the ID is the 4-letter code
+                con, k = 'Nintendo DS', bytes.fromhex(i[8:]).decode('latin1'); ttl = title_by_id('nds', k) or nm.get(i, '')
+                if i[:8] == '00048000': note = 'As the cartridge identifies itself: DS flash cards use the code of another game'
+            elif not i.startswith('00040000'): continue                # system applications
+            q = Save(con, k, ttl, 'Activity log', launches=a or None, last_played=u, record=True, source='3DS record', note=note).with_time(s, G.C, 'Console activity log')
+            if after: q.date_reliable = False; q.add_note(f'The console clock was wrong: last played after {after:%Y-%m-%d}')
+            r.append(q)
+        return r
     def citra(self, p):
         d = self._b(p); v = [(f'{i:016X}', s) for i, s in struct.iter_unpack('<QQ', d[:len(d)//16*16])]
         return [self._emu_record('Nintendo 3DS', i[-7:-2], 'n3ds', 'Citra / Azahar', s, None, 'Emulator record') for i, s in v if i.startswith('00040000')]

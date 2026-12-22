@@ -47,7 +47,7 @@ def export(games, target, profiles=''):
          ([j.title, j.console, _t(j.seconds), j.reliability, j.launches_in('Console'), j.launches_in('Emulator'), j.last_played, j.origin, j.save_count, j.ids, j.profiles, j.sources, j.notes] for j in games), 'C', 'G', 11)
     sheet(wp, ['Game', 'Console', 'Play time', 'Reliability', 'Launches', 'Date', 'Play date?', 'Played on', 'Type', 'Game ID', 'Profile', 'Card or source', 'Save text', 'How the time was obtained', 'Notes', 'Path', 'Other copies'],
          [46, 18, 12, 14, 10, 12, 11, 12, 11, 20, 24, 30, 50, 40, 40, 60, 9],
-         ([p.title, p.console, _t(p.seconds), p.reliability, p.launches, p.last_played, None if not p.last_played else 'Yes' if p.date_reliable else 'No, copy', p.origin, 'Record' if p.record else 'Save', p.id, p.person, p.source, p.name, p.method if p.seconds else '', p.note, p.path, len(p.copies)]
+         ([p.title, p.console, _t(p.seconds), p.reliability, p.launches, p.last_played, None if not p.last_played else 'Yes' if p.date_reliable else 'No', p.origin, 'Record' if p.record else 'Save', p.id, p.person, p.source, p.name, p.method if p.seconds else '', p.note, p.path, len(p.copies)]
           for j in games for p in j.saves), 'C', 'F', 13)
     consoles = sorted({j.console for j in games}, key=str.casefold); n = max(len(games) + 1, 2); R = lambda c: f'Games!${c}$2:${c}${n}'
     sheet(wr, ['Console', 'Games', 'With time', 'Total hours', 'Hours excluding doubtful', 'With date'], [20, 10, 12, 14, 18, 12], [])

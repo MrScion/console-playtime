@@ -33,7 +33,7 @@ class TextTimes(unittest.TestCase):
 class Formats(unittest.TestCase):
     def test_pld(self):
         d = bytearray(806160); struct.pack_into('<QIHHHHI', d, 0xC3510, 0x0004000000030800, 36000, 12, 1, 6880, 9577, 0)
-        self.assertEqual(list(F.pld(bytes(d))), [('0004000000030800', 36000, 12, dt.datetime(2026, 3, 22))])
+        self.assertEqual(list(F.pld(bytes(d))), [('0004000000030800', 36000, 12, dt.datetime(2026, 3, 22), None)])
         with self.assertRaises(ValueError): list(F.pld(b'\0'*100))
     def test_playstats(self):
         self.assertEqual(list(F.playstats(struct.pack('>IQIHHHH', 1, 0x000500001F600B00, 7, 2, 9015, 9015, 0) + bytes(20))), [('000500001F600B00', 7, 2, dt.datetime(2024, 9, 6))])
@@ -111,6 +111,32 @@ class Scanning(unittest.TestCase):
             import openpyxl
             w = openpyxl.load_workbook(x); self.assertEqual(w.sheetnames, ['Games', 'Summary', 'Saves', 'Notes']); self.assertEqual(w['Games'].max_row, len(js) + 1)
             self.assertFalse([c for s in ('Games', 'Saves') for r in w[s] for c in r if c.data_type == 'f']); w.close()
+    def test_3ds_activity_log(self):
+        D = lambda *x: (dt.datetime(*x) - F.E2000).days; T3 = lambda h, l: h << 32 | l; g, clock, demo, ds, plaza, system, old = T3(0x40000, 0x99900100), T3(0x40000, 0x99900200), T3(0x40002, 0x99900101), T3(0x48000, 0x51515150), T3(0x40010, 0x22800), T3(0x40010, 0x22000), T3(0x40000, 0x99900300)
+        d = bytearray(806160); day = lambda *x: D(*x)*86400
+        for i, (t, x) in enumerate(((g, day(2015, 1, 1)), (clock, day(2015, 5, 1)), (demo, day(2015, 5, 2)), (clock, day(2011, 1, 1)), (ds, day(2015, 6, 1)))): struct.pack_into('<QII', d, 16 + i*16, t, x, 60)
+        for i, (t, f, u) in enumerate(((g, (2015, 1, 1), (2015, 1, 1)), (clock, (2015, 5, 1), (2011, 1, 1)), (demo, (2015, 5, 2), (2015, 5, 2)), (ds, (2015, 6, 1), (2015, 6, 1)), (plaza, (2015, 1, 1), (2015, 1, 1)), (system, (2015, 1, 1), (2015, 1, 1)), (old, (2014, 1, 1), (2011, 1, 1)))): struct.pack_into('<QIHHHHI', d, 0xC3510 + i*24, t, 3600 + i, 2, 1, D(*f), D(*u), 0)
+        c = struct.pack('<HB', 2, 1) + b''.join(n.encode('utf-16-le').ljust(128, b'\0') + bytes(18) + struct.pack('<QB', t, 1) for n, t in (('Pokémon Test', g), ('?.?', clock)))
+        self.assertEqual((F.jksm_titles(c), F.jksm_titles(c + b'x'), F.jksm_titles(b'')), ({'0004000099900100': 'Pokémon Test'}, {}, {}))
+        with tempfile.TemporaryDirectory() as t:
+            r = os.path.join(t, 'JKSV', 'SysSave', 'Activity Log', 'x'); os.makedirs(r); self.write(os.path.join(r, 'pld.dat'), bytes(d)); self.write(os.path.join(t, 'JKSV', 'titles'), c)
+            e = Scanner([t]); p = {q.id: q for q in e.scan()}; self.assertEqual(e.errors, [])
+        self.assertEqual({k: (q.console, q.title, q.seconds) for k, q in p.items()}, {'99001': ('Nintendo 3DS', 'Pokémon Test', 3600), '99002': ('Nintendo 3DS', '99002', 3601), '99001-demo': ('Nintendo 3DS', 'Pokémon Test (demo)', 3602),
+                         'QQQP': ('Nintendo DS', 'QQQP', 3603), '00228': ('Nintendo 3DS', 'StreetPass Mii Plaza', 3604), '99003': ('Nintendo 3DS', '99003', 3606)})
+        self.assertEqual({k for k, q in p.items() if not q.date_reliable}, {'99002', '99003'}); self.assertIn('after 2015-05-02', p['99002'].note); self.assertIn('flash cards', p['QQQP'].note)
+    def test_xbox360_save(self):
+        d = bytearray(0xB000); d[:4] = b'CON '; d[0x344:0x348] = bytes([0, 0, 0, 1]); d[0x360:0x364] = bytes.fromhex('12345678'); d[0x371:0x379] = bytes.fromhex('0123456789ABCDEF')
+        for o, x in ((0x411, 'Slot 1 01:02:03'), (0x1691, 'Test Game')): b = x.encode('utf-16-be'); d[o:o+len(b)] = b
+        with tempfile.TemporaryDirectory() as t:
+            self.write(os.path.join(t, 'save1'), bytes(d)); e = Scanner([t]); p = e.scan(); self.assertEqual(e.errors, [])
+        self.assertEqual([(q.console, q.id, q.title, q.seconds, q.profile) for q in p], [('Xbox 360', '12345678', 'Test Game', 3723, 'Xbox 360|0123456789ABCDEF')])
+    def test_3dsdb_titles(self):
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(os.path.join(t, 'titles')); b, K.BASE = K.BASE, t
+            try:
+                self.write(os.path.join(t, 'titles', 'list_GB.json'), b'[{"Name": "Full", "TitleID": "0004000099900100"}, {"Name": "Update", "TitleID": "0004000E99900200"}]'); self.write(os.path.join(t, 'titles', 'list_US.json'), b'broken')
+                self.assertEqual(K.titles()['n3ds'], {'99001': 'Full'}); self.write(os.path.join(t, 'titles', 'titles.json'), b'{"n3ds": {"99001": "Mine"}}'); self.assertEqual(K.titles()['n3ds'], {'99001': 'Mine'})
+            finally: K.BASE = b
     def test_profiles(self):
         with tempfile.TemporaryDirectory() as t:
             sv = os.path.join(t, 'mlc01', 'usr', 'save'); b = lambda n: 'MiiName='.encode() + n.encode('utf-16-be').hex().encode() + b'0000\n'

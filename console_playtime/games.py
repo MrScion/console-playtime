@@ -137,6 +137,9 @@ WIIU = {'1011B000': _em2, '1019E600': _tphd, '1019E500': _tphd, '10157F00': _bay
 # --- 3DS: unique ID → (file of each profile, reader) --------------------------------------------
 N3DS = {'00765': (re.compile(r'profile(\d)\.sav$', re.I), lambda d: (u32(d, 0x12), C, 'Seconds at 0x12'))}
 
+# games that come with the console, by unique ID (Japan, USA, Europe, China, Korea, Taiwan)
+BUILTIN3DS = {f'002{r}{k}': n for k, n in (('8', 'StreetPass Mii Plaza'), ('D', 'Face Raiders'), ('E', 'AR Games')) for r in '012678'}
+
 # --- PS3: saves encrypted by the console. Each reader gets a ps3.SaveFile ----------------------
 def _slots(z, o, stride, n): return max(v if (v := z.b32(o + i*stride)) < 0xFFFFFFFF else 0 for i in range(n) if o + i*stride + 4 <= z.size)
 def _tru(z): return z.b32(0x1A0), M, 'Seconds at 0x1A0 of SYS-DATA'

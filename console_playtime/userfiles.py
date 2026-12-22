@@ -1,12 +1,12 @@
 """Optional files the user puts next to the app. They are not included, and everything else works without them.
 
   keys\\ps3.json, melee.json, soulcalibur2.json, tekken.json   keys for encrypted saves (format in keys\\README.txt)
-  titles\\games.csv, titles.json                               titles by ID (format in titles\\README.txt)
+  titles\\games.csv, titles.json, list_*.json                  titles by ID (format in titles\\README.txt)
 """
-import csv, json, os, re, sys
+import csv, glob, json, os, re, sys
 BASE = os.environ.get('CONSOLE_PLAYTIME_DIR') or os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__)))
 FIELDS = {'ps3': {'system_key', 'filler', 'games'}, 'melee': {'permutations', 'xor'}, 'soulcalibur2': {'key'}, 'tekken': {'multiplier', 'increment'}}
-TABLES = ('gc', 'wii', 'wiiu', 'n3ds', 'sfo', 'ps')
+TABLES = ('gc', 'wii', 'wiiu', 'n3ds', 'nds', 'sfo', 'ps')
 
 class MissingKey(KeyError):
     """The time is encrypted and there is no key file to read it."""
@@ -30,4 +30,10 @@ def titles():
                 if len(r) > 1: ps.setdefault(r[0], re.sub(r'\s*\((?:EDC|Disc \d.*?)\)|\s*\[.*?\]', '', r[1]).strip())
     except (OSError, csv.Error): pass
     t['ps'] = {**ps, **t['ps']}
+    for p in sorted(glob.glob(os.path.join(glob.escape(BASE), 'titles', 'list_*.json'))):      # 3dsdb: one list per region
+        try:
+            with open(p, encoding='utf-8-sig') as f:
+                for x in json.load(f):
+                    if str(x.get('TitleID', '')).startswith('00040000') and x.get('Name'): t['n3ds'].setdefault(x['TitleID'][-7:-2].upper(), x['Name'])
+        except (OSError, ValueError, TypeError, AttributeError): pass
     return t

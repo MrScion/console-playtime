@@ -73,7 +73,7 @@ COLS_J = [('Game', lambda j: j.title, lambda j: j.title.casefold(), 0), ('Consol
     ('Saves', lambda j: str(j.save_count or ''), lambda j: j.save_count, 1), ('Played on', lambda j: j.origin, lambda j: j.origin, 0),
     ('Profile', lambda j: j.profiles, lambda j: j.profiles.casefold(), 0), ('ID', lambda j: j.ids, lambda j: j.ids, 0), ('Card or source', lambda j: j.sources, lambda j: j.sources.casefold(), 0)]
 COLS_P = [('Save', lambda p: p.name or p.title, lambda p: p.name.casefold(), 0), ('Time', lambda p: hms(p.seconds), secs, 1), ('Reliability', lambda p: p.reliability, lambda p: p.reliability, 0),
-    ('Launches', lambda p: str(p.launches or ''), lambda p: p.launches or -1, 1), ('Date', lambda p: date(p.last_played) + (' (copy)' if p.last_played and not p.date_reliable else ''), lambda p: day(p.last_played), 1),
+    ('Launches', lambda p: str(p.launches or ''), lambda p: p.launches or -1, 1), ('Date', lambda p: date(p.last_played) + (' (unreliable)' if p.last_played and not p.date_reliable else ''), lambda p: day(p.last_played), 1),
     ('Profile', lambda p: p.person, lambda p: p.person.casefold(), 0), ('Played on', lambda p: p.origin, lambda p: p.origin, 0), ('Card or source', lambda p: p.source, lambda p: p.source, 0), ('Copies', lambda p: str(len(p.copies) or ''), lambda p: len(p.copies), 1),
     ('How it was obtained', lambda p: '; '.join(x for x in (p.method if p.seconds else '', p.note) if x), lambda p: p.method, 0), ('Path', lambda p: p.path, lambda p: p.path, 0)]
 COLS_R = [('Console', lambda r: r[0], lambda r: (r[0] == 'Total', r[0].casefold()), 0), ('Games', lambda r: str(r[1]), lambda r: r[1], 1), ('With time', lambda r: str(r[2]), lambda r: r[2], 1),

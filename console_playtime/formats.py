@@ -200,11 +200,30 @@ def playstats(d):
         t, m, a, _, u = struct.unpack_from('>QIHHH', d, 4 + i*20)
         if t: yield f'{t:016X}', m, a, E2000 + dt.timedelta(days=u) if u else None
 def pld(d):
-    """pld.dat (3DS Activity Log): (title, seconds, launches, last date)."""
+    """pld.dat (3DS Activity Log): (title, seconds, launches, last date, None or the date it was really played after).
+    Sessions are stored in the order they happened: if one is dated before an earlier one, the clock had been set back."""
     if len(d) < 0xC3510 + 24*256: raise ValueError('incomplete pld.dat')
+    log = [x for x in struct.iter_unpack('<QII', d[16:0xC3510]) if x[0] not in (0, 2**64-1)]; now = (dt.datetime.now() - E2000).total_seconds() + 86400
+    latest, after = 0, {}
+    if len(log) < 50000:                                               # once full it starts over, and the order is no longer known
+        for t, x, _ in log:
+            after[t] = latest if x < latest - 86400 or x > now else None
+            if x <= now: latest = max(latest, x)
     for i in range(256):
-        t, s, a, _, _, u, _ = struct.unpack_from('<QIHHHHI', d, 0xC3510 + i*24)
-        if t not in (0, 2**64-1): yield f'{t:016X}', s, a, E2000 + dt.timedelta(days=u) if u else None
+        t, s, a, _, f, u, _ = struct.unpack_from('<QIHHHHI', d, 0xC3510 + i*24)
+        if t in (0, 2**64-1): continue
+        x = after.get(t)
+        if x is None and u and u < f: x = f*86400                      # last played before it was first played
+        yield f'{t:016X}', s, a, E2000 + dt.timedelta(days=u) if u else None, None if x is None else E2000 + dt.timedelta(seconds=x)
+def jksm_titles(d):
+    """JKSM's list of installed titles (JKSV\\titles and JKSV\\nand): {title: name}. Empty if the format is another one."""
+    n = struct.unpack_from('<H', d)[0] if len(d) > 3 else 0
+    if not n or len(d) != 3 + n*155: return {}
+    r = {}
+    for i in range(3, len(d), 155):
+        nm = d[i:i+128].decode('utf-16-le', 'replace').split('\0')[0].strip()
+        if nm.strip('?. '): r[f"{struct.unpack_from('<Q', d, i + 146)[0]:016X}"] = nm
+    return r
 def vmu(d):
     """Dreamcast memory unit: (name, date, description)."""
     r = d[255*512:]

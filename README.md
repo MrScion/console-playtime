@@ -26,12 +26,18 @@ A game's time is that of its longest save or record; times are never added up. T
 | GameCube | `.gci`, `.gcs`, `.raw`/`.gcp` cards, Dolphin record | Date; time in some games |
 | Wii | `title\00010000\…`, Dolphin record | Date, and the emulator's time |
 | Wii U | `00050000…` folders, `PlayStats.dat` | With `PlayStats.dat`, time and launches of everything |
-| Nintendo 3DS | JKSM/Checkpoint backups, Citra/Azahar, `pld.dat` | With `pld.dat`, time and launches of everything |
+| Nintendo 3DS | JKSM/Checkpoint backups, Citra/Azahar, `pld.dat` | With `pld.dat`, time and launches of every game, demo, DSiWare and DS cartridge |
 | Nintendo DS | `.sav` in a `DS`/`NDS` folder, `.dsv` | Date |
 | Dreamcast | 128 KB VMU images | Date |
 | Others | RetroArch `.lrtl` logs | Time and last played date |
 
-`pld.dat`, VMU images, `.gme`, `.gcs` and full GameCube cards were written from their documentation and haven't been tested with a real file.
+VMU images, `.gme`, `.gcs` and full GameCube cards were written from their documentation and haven't been tested with a real file.
+
+### Nintendo 3DS activity log
+
+`pld.dat` holds the play time of the whole console. To get it, on a 3DS with custom firmware, open [JKSM](https://github.com/J-D-K/JKSM), go to **System Titles → Activity Log → SysSave Data** and create a backup. Then add the SD card, or a copy of its whole `JKSV` folder, to the app: JKSM also writes there the names of the installed games. For games no longer installed, see `list_*.json` [below](#keys-and-titles-optional).
+
+If the console clock was set back at some point, the affected dates are marked as unreliable and the notes say after which date the game was really played. The times don't depend on the clock. System applications are left out, except StreetPass Mii Plaza, Face Raiders and AR Games.
 
 ### Reliability
 
@@ -50,7 +56,8 @@ Next to the program there are two empty folders, `keys` and `titles`. The app wo
 | `keys\soulcalibur2.json` | Soulcalibur II (GameCube, Europe) |
 | `keys\tekken.json` | Tekken 2 and Tekken 3 (PS1, Europe) |
 | `titles\games.csv` | PS1 and PS2 titles by ID. It is `public/games.csv` from [ps2-play-history](https://github.com/ambermemorydoll/ps2-play-history) |
-| `titles\titles.json` | Titles for the other consoles |
+| `titles\list_*.json` | Nintendo 3DS titles by ID. They are `jsons/list_GB.json`, `list_US.json`… from [3dsdb](https://github.com/hax0kartik/3dsdb) |
+| `titles\titles.json` | Titles for the other consoles, or corrections |
 
 **No keys are included, and this project can't provide them.** The format of each file is explained in [`keys/README.txt`](keys/README.txt) and [`titles/README.txt`](titles/README.txt). When a save needs a key you don't have, its notes say which file is missing. Already decrypted PS3 copies are read without keys. Without the title files, games are named with the save's own text or their ID.
 
@@ -77,6 +84,9 @@ This project relies on what these ones found out or documented. None of their fi
 - [game-tools-collection](https://github.com/RyudoSynbios/game-tools-collection), by RyudoSynbios (MIT): time fields of Soulcalibur II, Resident Evil 0, Sonic Adventure 2: Battle, Tekken 2 and Tekken 3.
 - [OkamiHD-Reverse-Engineering](https://github.com/Shintensu/OkamiHD-Reverse-Engineering) (MIT): unit of Okami's time.
 - [3DS-ActivityLog](https://github.com/HarshNarayanJha/3DS-ActivityLog) (BSD-3-Clause): `pld.dat` format.
+- [JKSM](https://github.com/J-D-K/JKSM), by J-D-K (GPL-3.0): makes the `pld.dat` backup and the list of installed titles.
+- [3dsdb](https://github.com/hax0kartik/3dsdb), by hax0kartik (no license stated): the 3DS title lists that can be added.
+- [3dbrew](https://www.3dbrew.org/wiki/Title_list): title IDs of the games built into the 3DS.
 - [LM2_SaveEditor](https://github.com/TollyH/LM2_SaveEditor): Luigi's Mansion 2 time field.
 - [melee-gci-compiler](https://github.com/dansalvato/melee-gci-compiler) (MPL-2.0) and the [Melee decompilation](https://github.com/doldecomp/melee): how Super Smash Bros. Melee saves are encoded and what their counters mean.
 - [OpenGOAL](https://github.com/open-goal/jak-project) (ISC): Jak and Daxter save tags.
